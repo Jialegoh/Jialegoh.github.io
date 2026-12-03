@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三角比刷題｜sin cos tan</title>
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --ink:#1f2a37; --muted:#6b7280; --accent:#0f766e; --accent2:#e0f2f1; --bad:#b91c1c; --badbg:#fef2f2; --good:#15803d; --line:#e5e1d8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif; background:var(--bg); color:var(--ink); line-height:1.6; }
+  .wrap { max-width:760px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { font-size:1.6rem; margin:0 0 4px; }
+  .sub { color:var(--muted); margin:0 0 22px; font-size:.95rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin-bottom:16px; }
+  label { font-weight:600; display:block; margin-bottom:6px; }
+  input[type=text] { width:100%; padding:10px 12px; font-size:1rem; border:1.5px solid var(--line); border-radius:10px; outline:none; font-family:inherit; }
+  input[type=text]:focus { border-color:var(--accent); }
+  .pick { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:16px; }
+  button { font-family:inherit; font-size:1rem; border:0; border-radius:10px; padding:12px 16px; cursor:pointer; font-weight:600; }
+  .btn { background:var(--accent); color:#fff; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .btn-ghost { background:var(--accent2); color:var(--accent); }
+  .ex-btn { background:var(--accent2); color:var(--accent); padding:18px; font-size:1.1rem; }
+  .ex-btn:hover { background:var(--accent); color:#fff; }
+  .fig { display:flex; gap:16px; align-items:center; flex-wrap:wrap; }
+  .fig p { margin:0; font-size:.92rem; color:var(--muted); flex:1; min-width:220px; }
+  .q { padding:14px 0; border-top:1px solid var(--line); }
+  .q:first-child { border-top:0; }
+  .qn { display:inline-block; min-width:28px; font-weight:700; color:var(--accent); }
+  .q input { margin-top:8px; max-width:260px; }
+  .hint { font-size:.85rem; color:var(--muted); margin:-4px 0 12px; }
+  .score { font-size:2.4rem; font-weight:800; margin:0; }
+  .wrong { background:var(--badbg); border-left:4px solid var(--bad); border-radius:8px; padding:12px 14px; margin:10px 0; }
+  .wrong .you { color:var(--bad); }
+  .wrong .ans { color:var(--good); font-weight:700; }
+  .wrong .why { color:var(--muted); font-size:.9rem; margin-top:4px; }
+  .status { font-size:.85rem; color:var(--muted); margin-top:8px; }
+  .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+  .hidden { display:none; }
+  .timer { float:right; color:var(--muted); font-size:.9rem; font-variant-numeric:tabular-nums; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>三角比刷題</h1>
+  <p class="sub">九上數學・sin / cos / tan 定義、特殊角、計算機求角度、簡易測量</p>
+
+  <!-- 開始畫面 -->
+  <section id="start">
+    <div class="card">
+      <label for="name">你的名字</label>
+      <input type="text" id="name" maxlength="30" placeholder="輸入名字，老師才看得到你的成績">
+      <div class="pick">
+        <button class="ex-btn" data-ex="ex1">練習一<br><small>15 題</small></button>
+        <button class="ex-btn" data-ex="ex2">練習二<br><small>15 題</small></button>
+      </div>
+      <p class="status" id="nameWarn"></p>
+    </div>
+  </section>
+
+  <!-- 作答畫面 -->
+  <section id="quiz" class="hidden">
+    <div class="card fig">
+      <svg width="190" height="130" viewBox="0 0 190 130" aria-label="直角三角形 ABC，C 為直角">
+        <polygon points="20,110 170,110 170,20" fill="#e0f2f1" stroke="#0f766e" stroke-width="2"/>
+        <polyline points="158,110 158,98 170,98" fill="none" stroke="#0f766e" stroke-width="1.5"/>
+        <text x="6" y="122" font-size="15" font-weight="700">A</text>
+        <text x="174" y="122" font-size="15" font-weight="700">C</text>
+        <text x="174" y="20" font-size="15" font-weight="700">B</text>
+        <text x="88" y="126" font-size="12" fill="#6b7280">b (AC)</text>
+        <text x="176" y="70" font-size="12" fill="#6b7280">a</text>
+        <text x="72" y="58" font-size="12" fill="#6b7280">c (斜邊)</text>
+      </svg>
+      <p>題目中的三角形都是 ∠C = 90°。<br>sin = 對邊/斜邊、cos = 鄰邊/斜邊、tan = 對邊/鄰邊。<br>答案可寫分數 <b>3/5</b>、小數 <b>0.6</b>、根號 <b>√3/2</b> 或 <b>根號3/2</b>。</p>
+    </div>
+    <div class="card">
+      <span class="timer" id="timer">00:00</span>
+      <h2 id="exTitle" style="margin:0 0 6px"></h2>
+      <p class="hint" id="who"></p>
+      <form id="form" autocomplete="off"></form>
+      <div class="row">
+        <button class="btn" id="submitBtn">交卷</button>
+        <button class="btn-ghost" id="backBtn" type="button">回到選單</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 結果畫面 -->
+  <section id="result" class="hidden">
+    <div class="card">
+      <p class="score" id="scoreText"></p>
+      <p id="scoreSub" class="sub" style="margin:0"></p>
+      <p class="status" id="sendStatus"></p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">錯題與正確答案</h3>
+      <div id="wrongList"></div>
+      <div class="row">
+        <button class="btn" id="retryBtn">再做一次</button>
+        <button class="btn-ghost" id="otherBtn">換另一個練習</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script src="config.js"></script>
+<script src="checker.js"></script>
+<script src="questions.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let current = null, startTime = 0, timerId = null;
+
+  function show(id) { ["start","quiz","result"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0,0); }
+
+  // 記住名字
+  try { $("name").value = localStorage.getItem("quizName") || ""; } catch(e) {}
+
+  document.querySelectorAll(".ex-btn").forEach(b => b.onclick = () => {
+    const name = $("name").value.trim();
+    if (!name) { $("nameWarn").textContent = "請先輸入名字。"; $("name").focus(); return; }
+    try { localStorage.setItem("quizName", name); } catch(e) {}
+    startExercise(b.dataset.ex);
+  });
+
+  function startExercise(key) {
+    current = key;
+    const ex = EXERCISES[key];
+    $("exTitle").textContent = ex.title;
+    $("who").textContent = "作答者：" + $("name").value.trim();
+    $("form").innerHTML = ex.questions.map((q, i) => `
+      <div class="q">
+        <div><span class="qn">${i+1}.</span>${q.q}</div>
+        <input type="text" name="a${i}" placeholder="你的答案">
+      </div>`).join("");
+    $("submitBtn").disabled = false;
+    startTime = Date.now();
+    clearInterval(timerId);
+    timerId = setInterval(() => {
+      const s = Math.floor((Date.now() - startTime) / 1000);
+      $("timer").textContent = String(Math.floor(s/60)).padStart(2,"0") + ":" + String(s%60).padStart(2,"0");
+    }, 500);
+    show("quiz");
+  }
+
+  $("form").addEventListener("submit", e => e.preventDefault());
+  $("backBtn").onclick = () => { clearInterval(timerId); show("start"); };
+  $("retryBtn").onclick = () => startExercise(current);
+  $("otherBtn").onclick = () => startExercise(current === "ex1" ? "ex2" : "ex1");
+
+  $("submitBtn").onclick = () => {
+    const ex = EXERCISES[current];
+    const inputs = [...$("form").querySelectorAll("input")];
+    const blank = inputs.filter(i => !i.value.trim()).length;
+    if (blank && !confirm(`還有 ${blank} 題沒填，確定要交卷嗎？`)) return;
+    $("submitBtn").disabled = true;
+    clearInterval(timerId);
+
+    const seconds = Math.round((Date.now() - startTime) / 1000);
+    const answers = ex.questions.map((q, i) => {
+      const given = inputs[i].value.trim();
+      return { n: i+1, given, correct: QuizChecker.isCorrect(q, given), answer: q.show };
+    });
+    const score = answers.filter(a => a.correct).length;
+    const wrong = answers.filter(a => !a.correct);
+
+    $("scoreText").textContent = `${score} / ${ex.questions.length}`;
+    $("scoreSub").textContent = `${ex.title}・用時 ${Math.floor(seconds/60)} 分 ${seconds%60} 秒` + (score === ex.questions.length ? "・全對！🎉" : "");
+    $("wrongList").innerHTML = wrong.length ? wrong.map(a => {
+      const q = ex.questions[a.n-1];
+      return `<div class="wrong">
+        <div><b>第 ${a.n} 題</b>　${q.q}</div>
+        <div>你的答案：<span class="you">${a.given ? escapeHtml(a.given) : "（未作答）"}</span></div>
+        <div>正確答案：<span class="ans">${q.show}</span></div>
+        <div class="why">${q.why}</div>
+      </div>`;
+    }).join("") : "<p>沒有錯題，全部答對！</p>";
+    show("result");
+
+    sendResult({
+      name: $("name").value.trim(),
+      exercise: ex.title,
+      score, total: ex.questions.length, seconds,
+      wrongSummary: wrong.map(a => `Q${a.n}: ${a.given || "空白"} → ${a.answer}`).join(" | "),
+      answers,
+      ua: navigator.userAgent
+    });
+  };
+
+  async function sendResult(data) {
+    const st = $("sendStatus");
+    if (!SCRIPT_URL || SCRIPT_URL.includes("PASTE_")) { st.textContent = "（尚未設定成績回傳網址，成績只顯示在這台電腦。）"; return; }
+    st.textContent = "正在上傳成績…";
+    const body = JSON.stringify(data);
+    try {
+      // text/plain 不會觸發 CORS 預檢，Apps Script 可以直接收
+      const r = await fetch(SCRIPT_URL, { method: "POST", body });
+      const j = await r.json();
+      st.textContent = j.ok ? "✅ 成績已送出給老師" : "⚠️ 上傳失敗：" + j.error;
+    } catch (e) {
+      try {
+        await fetch(SCRIPT_URL, { method: "POST", mode: "no-cors", body });
+        st.textContent = "✅ 成績已送出給老師";
+      } catch (e2) {
+        st.textContent = "⚠️ 成績上傳失敗，請檢查網路後重新作答。";
+      }
+    }
+  }
+
+  function escapeHtml(s) { return s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+</script>
+</body>
+</html>
