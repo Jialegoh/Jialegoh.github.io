@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>刷題成績後台</title>
+<style>
+  :root { --bg:#f6f4ef; --card:#fff; --ink:#1f2a37; --muted:#6b7280; --accent:#0f766e; --accent2:#e0f2f1; --bad:#b91c1c; --line:#e5e1d8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif; background:var(--bg); color:var(--ink); }
+  .wrap { max-width:1000px; margin:0 auto; padding:28px 18px 60px; }
+  h1 { margin:0 0 16px; font-size:1.5rem; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:16px; }
+  input, select { font-family:inherit; font-size:1rem; padding:9px 11px; border:1.5px solid var(--line); border-radius:10px; }
+  button { font-family:inherit; font-size:1rem; border:0; border-radius:10px; padding:10px 16px; cursor:pointer; font-weight:600; background:var(--accent); color:#fff; }
+  .bar { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; }
+  .stat { background:var(--accent2); border-radius:12px; padding:12px; }
+  .stat b { display:block; font-size:1.6rem; color:var(--accent); }
+  table { width:100%; border-collapse:collapse; font-size:.93rem; }
+  th, td { text-align:left; padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { color:var(--muted); font-weight:600; }
+  td.num { font-variant-numeric:tabular-nums; }
+  tr.main { cursor:pointer; }
+  tr.main:hover { background:#faf9f6; }
+  .detail td { background:#fbfaf7; font-size:.88rem; }
+  .bad { color:var(--bad); }
+  .muted { color:var(--muted); }
+  .qbar { display:grid; grid-template-columns:repeat(15,1fr); gap:6px; }
+  .qcell { text-align:center; border-radius:8px; padding:6px 2px; font-size:.8rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>刷題成績後台</h1>
+  <div class="card bar">
+    <input id="key" type="password" placeholder="管理密碼（Code.gs 裡的 ADMIN_KEY）" style="flex:1;min-width:220px">
+    <select id="filter"><option value="">全部練習</option><option>練習一</option><option>練習二</option></select>
+    <input id="search" placeholder="搜尋名字" style="width:140px">
+    <button id="load">載入成績</button>
+  </div>
+  <p class="muted" id="msg"></p>
+
+  <div id="out" style="display:none">
+    <div class="card stats" id="stats"></div>
+    <div class="card">
+      <h3 style="margin-top:0">各題錯誤率 <span class="muted" style="font-weight:400;font-size:.85rem">（選定練習時顯示，顏色越紅錯越多）</span></h3>
+      <div id="qstats" class="muted">在上方選「練習一」或「練習二」即可看到。</div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">作答紀錄 <span class="muted" style="font-weight:400;font-size:.85rem">（點一列看錯題）</span></h3>
+      <table><thead><tr><th>時間</th><th>名字</th><th>練習</th><th>分數</th><th>用時</th><th>錯題</th></tr></thead><tbody id="rows"></tbody></table>
+    </div>
+  </div>
+</div>
+
+<script src="config.js"></script>
+<script>
+  const $ = id => document.getElementById(id);
+  let all = [];
+  try { $("key").value = sessionStorage.getItem("adminKey") || ""; } catch(e) {}
+
+  $("load").onclick = load;
+  $("filter").onchange = render;
+  $("search").oninput = render;
+  $("key").addEventListener("keydown", e => { if (e.key === "Enter") load(); });
+
+  async function load() {
+    const key = $("key").value.trim();
+    if (!key) { $("msg").textContent = "請輸入管理密碼。"; return; }
+    $("msg").textContent = "載入中…";
+    try {
+      const r = await fetch(SCRIPT_URL + "?key=" + encodeURIComponent(key));
+      const j = await r.json();
+      if (!j.ok) { $("msg").textContent = "載入失敗：" + (j.error === "unauthorized" ? "密碼錯誤" : j.error); return; }
+      try { sessionStorage.setItem("adminKey", key); } catch(e) {}
+      all = j.rows.reverse(); // 最新在上
+      $("msg").textContent = `共 ${all.length} 筆紀錄・更新於 ${new Date().toLocaleTimeString()}`;
+      $("out").style.display = "";
+      render();
+    } catch (e) {
+      $("msg").textContent = "連不到後端，請確認 config.js 的網址正確，並且 Apps Script 已部署為「所有人」可存取。";
+    }
+  }
+
+  function render() {
+    const f = $("filter").value, s = $("search").value.trim().toLowerCase();
+    const rows = all.filter(r => (!f || r.exercise === f) && (!s || String(r.name).toLowerCase().includes(s)));
+
+    const n = rows.length;
+    const avg = n ? rows.reduce((t, r) => t + r.score / r.total, 0) / n * 100 : 0;
+    const people = new Set(rows.map(r => r.name)).size;
+    const full = rows.filter(r => r.score === r.total).length;
+    $("stats").innerHTML = [
+      ["作答次數", n], ["人數", people], ["平均得分率", avg.toFixed(0) + "%"], ["全對次數", full]
+    ].map(([k, v]) => `<div class="stat">${k}<b>${v}</b></div>`).join("");
+
+    // 各題錯誤率
+    if (f && n) {
+      const total = rows[0].total || 15, wrongCnt = Array(total).fill(0);
+      rows.forEach(r => (r.answers || []).forEach(a => { if (!a.correct) wrongCnt[a.n - 1]++; }));
+      $("qstats").innerHTML = `<div class="qbar">` + wrongCnt.map((c, i) => {
+        const p = c / n, bg = `rgba(185,28,28,${0.08 + p * 0.8})`, col = p > 0.5 ? "#fff" : "#1f2a37";
+        return `<div class="qcell" style="background:${bg};color:${col}" title="第 ${i+1} 題：${c}/${n} 人答錯"><b>Q${i+1}</b><br>${Math.round(p*100)}%</div>`;
+      }).join("") + `</div>`;
+    } else {
+      $("qstats").textContent = "在上方選「練習一」或「練習二」即可看到。";
+    }
+
+    $("rows").innerHTML = rows.map((r, i) => {
+      const t = new Date(r.time), wrong = (r.answers || []).filter(a => !a.correct);
+      const detail = wrong.length ? wrong.map(a => `Q${a.n}：<span class="bad">${esc(a.given || "（空白）")}</span> → 正解 <b>${esc(a.answer)}</b>`).join("<br>") : "全部答對";
+      return `<tr class="main" data-i="${i}">
+          <td class="num">${t.toLocaleDateString()} ${t.toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})}</td>
+          <td>${esc(r.name)}</td><td>${esc(r.exercise)}</td>
+          <td class="num"><b>${r.score}</b> / ${r.total}</td>
+          <td class="num">${Math.floor(r.seconds/60)}:${String(r.seconds%60).padStart(2,"0")}</td>
+          <td>${wrong.length ? wrong.map(a => "Q" + a.n).join(", ") : "—"}</td>
+        </tr>
+        <tr class="detail" id="d${i}" style="display:none"><td colspan="6">${detail}</td></tr>`;
+    }).join("") || `<tr><td colspan="6" class="muted">沒有資料</td></tr>`;
+
+    document.querySelectorAll("tr.main").forEach(tr => tr.onclick = () => {
+      const d = $("d" + tr.dataset.i); d.style.display = d.style.display === "none" ? "" : "none";
+    });
+  }
+  function esc(s) { return String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+</script>
+</body>
+</html>
